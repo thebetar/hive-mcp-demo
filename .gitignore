@@ -7,5 +7,4 @@ data/
 *.db-wal
 .env
 tmp/
-gateway/supergraph.graphql
 .DS_Store

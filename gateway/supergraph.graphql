@@ -1,0 +1,183 @@
+schema
+    @link(url: "https://specs.apollo.dev/link/v1.0")
+    @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
+    
+    
+    
+    
+    
+    
+    
+  {
+    query: Query
+    mutation: Mutation
+    
+  }
+
+  
+    directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+    directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+    
+      directive @join__field(
+        graph: join__Graph
+        requires: join__FieldSet
+        provides: join__FieldSet
+        type: String
+        external: Boolean
+        override: String
+        usedOverridden: Boolean
+        
+        
+      ) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+    
+    
+
+    directive @join__implements(
+      graph: join__Graph!
+      interface: String!
+    ) repeatable on OBJECT | INTERFACE
+
+    directive @join__type(
+      graph: join__Graph!
+      key: join__FieldSet
+      extension: Boolean! = false
+      resolvable: Boolean! = true
+      isInterfaceObject: Boolean! = false
+    ) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+    directive @join__unionMember(
+      graph: join__Graph!
+      member: String!
+    ) repeatable on UNION
+
+    scalar join__FieldSet
+    
+  
+  
+  directive @link(
+    url: String
+    as: String
+    for: link__Purpose
+    import: [link__Import]
+  ) repeatable on SCHEMA
+
+  scalar link__Import
+
+  enum link__Purpose {
+    """
+    `SECURITY` features provide metadata necessary to securely resolve fields.
+    """
+    SECURITY
+
+    """
+    `EXECUTION` features provide metadata necessary for operation execution.
+    """
+    EXECUTION
+  }
+
+  
+  
+  
+  
+  
+  
+  
+enum join__Graph {
+  ORDERS @join__graph(name: "orders", url: "http://orders:4003/graphql") 
+  PRODUCTS @join__graph(name: "products", url: "http://products:4001/graphql") 
+  REVIEWS @join__graph(name: "reviews", url: "http://reviews:4002/graphql") 
+}
+
+scalar TransportOptions @join__type(graph: ORDERS)  @join__type(graph: PRODUCTS)  @join__type(graph: REVIEWS) 
+
+"""
+An order placed by the signed-in user.
+"""
+type Order @join__type(graph: ORDERS)  {
+  id: ID!
+  """
+  ISO 8601 timestamp.
+  """
+  createdAt: String!
+  items: [OrderItem!]!
+}
+
+type OrderItem @join__type(graph: ORDERS)  {
+  quantity: Int!
+  product: Product!
+}
+
+"""
+Products are owned by the products subgraph. Orders only store the product id.
+"""
+type Product @join__type(graph: ORDERS, key: "id", resolvable: false)  @join__type(graph: PRODUCTS, key: "id")  @join__type(graph: REVIEWS, key: "id")  {
+  id: ID!
+  name: String! @join__field(graph: PRODUCTS) 
+  description: String! @join__field(graph: PRODUCTS) 
+  """
+  Price in euros.
+  """
+  price: Float! @join__field(graph: PRODUCTS) 
+  category: String! @join__field(graph: PRODUCTS) 
+  """
+  Reviews of this product, newest first.
+  """
+  reviews: [Review!]! @join__field(graph: REVIEWS) 
+  """
+  Average rating from 1 to 5, or null when nobody reviewed it yet.
+  """
+  averageRating: Float @join__field(graph: REVIEWS) 
+}
+
+type Query @join__type(graph: ORDERS)  @join__type(graph: PRODUCTS)  @join__type(graph: REVIEWS)  {
+  """
+  Orders of the signed-in user, newest first.
+  """
+  myOrders: [Order!]! @join__field(graph: ORDERS) 
+  """
+  All products in the catalog.
+  """
+  products: [Product!]! @join__field(graph: PRODUCTS) 
+  """
+  One product by id, or null if it does not exist.
+  """
+  product(id: ID!) : Product @join__field(graph: PRODUCTS) 
+}
+
+type Mutation @join__type(graph: ORDERS)  @join__type(graph: REVIEWS)  {
+  """
+  Place an order as the signed-in user.
+  """
+  placeOrder(items: [OrderItemInput!]!) : Order! @join__field(graph: ORDERS) 
+  """
+  Add a review as the signed-in user.
+  """
+  addReview(productId: ID!, rating: Int!, comment: String!) : Review! @join__field(graph: REVIEWS) 
+}
+
+"""
+A review that a user wrote about a product.
+"""
+type Review @join__type(graph: REVIEWS)  {
+  id: ID!
+  """
+  Rating from 1 (bad) to 5 (great).
+  """
+  rating: Int!
+  comment: String!
+  """
+  ISO 8601 timestamp.
+  """
+  createdAt: String!
+  product: Product!
+}
+
+input OrderItemInput @join__type(graph: ORDERS)  {
+  productId: ID!
+  """
+  How many to order, at least 1.
+  """
+  quantity: Int!
+}
