@@ -2,17 +2,14 @@ name: hive-mcp-demo
 
 # The subgraphs are not published to the host, so only the gateway
 # (which verifies the OAuth token) can send them a user id.
-x-healthcheck: &healthcheck
-  interval: 2s
-  timeout: 3s
-  retries: 30
-
 services:
   products:
     build: { context: ., dockerfile: services/products/Dockerfile }
     volumes: [products-data:/data]
     healthcheck:
-      <<: *healthcheck
+      interval: 2s
+      timeout: 3s
+      retries: 30
       test:
         [
           "CMD",
@@ -27,7 +24,9 @@ services:
     environment:
       PRODUCTS_URL: http://products:4001/graphql
     healthcheck:
-      <<: *healthcheck
+      interval: 2s
+      timeout: 3s
+      retries: 30
       test:
         [
           "CMD",
@@ -42,7 +41,9 @@ services:
     environment:
       PRODUCTS_URL: http://products:4001/graphql
     healthcheck:
-      <<: *healthcheck
+      interval: 2s
+      timeout: 3s
+      retries: 30
       test:
         [
           "CMD",
@@ -64,7 +65,9 @@ services:
       orders: { condition: service_healthy }
       web: { condition: service_healthy }
     healthcheck:
-      <<: *healthcheck
+      interval: 2s
+      timeout: 3s
+      retries: 30
       test:
         [
           "CMD",
@@ -82,7 +85,9 @@ services:
       MCP_URL: ${MCP_URL:-http://localhost:4000/mcp}
     volumes: [web-data:/data]
     healthcheck:
-      <<: *healthcheck
+      interval: 2s
+      timeout: 3s
+      retries: 30
       test:
         [
           "CMD",
