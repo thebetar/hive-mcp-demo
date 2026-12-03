@@ -40,7 +40,6 @@ const resolvers = {
     product: (_parent: unknown, args: { id: string }) => findProduct(args.id),
   },
   Product: {
-    // Called by the gateway when another subgraph (reviews, orders) points to a product.
     __resolveReference: (reference: { id: string }) => findProduct(reference.id),
   },
 };
@@ -49,6 +48,5 @@ const typeDefs = parse(readFileSync(new URL("./schema.graphql", import.meta.url)
 const yoga = createYoga({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
 
 const port = Number(process.env.PORT ?? 4001);
-// Yoga is a fetch handler, so Bun can serve it directly.
 Bun.serve({ port, fetch: (request) => yoga.fetch(request) });
 console.log(`products subgraph running at http://localhost:${port}/graphql`);

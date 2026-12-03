@@ -1,14 +1,7 @@
-// End-to-end test: starts the whole stack in Docker, runs the smoke test
-// (OAuth login + every MCP tool) against it, and always removes the stack again.
-//
-// Run: bun run e2e
-//
-// It uses its own compose project and host ports, so it does not touch a stack
-// you started with `docker compose up`. Change the ports with E2E_GATEWAY_PORT
-// and E2E_WEB_PORT if they are taken on your machine.
-
 import { spawnSync } from "node:child_process";
 
+// Own compose project and host ports, so it does not touch a stack you started
+// with `docker compose up`.
 const projectName = process.env.E2E_PROJECT ?? "hive-mcp-demo-e2e";
 const gatewayPort = process.env.E2E_GATEWAY_PORT ?? "24000";
 const webPort = process.env.E2E_WEB_PORT ?? "24321";

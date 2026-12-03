@@ -2,7 +2,6 @@ import { defineConfig } from "@graphql-hive/gateway";
 import { type MCPToolConfig, useMCP } from "@graphql-hive/plugin-mcp";
 import { getVerifiedUserId, useOAuthResourceServer } from "./src/oauth.ts";
 
-// The public URL of the MCP endpoint. Access tokens must be issued for exactly this URL.
 const mcpUrl = process.env.MCP_URL ?? "http://localhost:4000/mcp";
 // The issuer is the URL the browser uses for the web app; the signing keys are
 // fetched over the internal Docker network, hence two separate settings.

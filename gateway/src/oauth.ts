@@ -4,11 +4,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 type OAuthOptions = {
   /** Public URL of the MCP endpoint, e.g. http://localhost:4000/mcp. Tokens must have this as audience. */
   mcpUrl: string;
-  /** Issuer of the authorization server (the web app), as the browser and the token see it. */
   issuer: string;
-  /** Where the gateway fetches the signing keys. Can be an internal Docker URL. */
   jwksUrl: string;
-  /** Paths that need a valid access token. */
   protectedPaths: string[];
 };
 
@@ -20,12 +17,7 @@ export function getVerifiedUserId(request: Request) {
   return verifiedUserIds.get(request);
 }
 
-/**
- * Makes the gateway an OAuth resource server, as the MCP authorization spec asks:
- * - serves the protected resource metadata (RFC 9728) that names the authorization server,
- * - answers requests without a valid token with 401 and a WWW-Authenticate header,
- * - verifies the access token (signature, issuer, audience, expiry, token type).
- */
+/** Makes the gateway an OAuth resource server, as the MCP authorization spec asks. */
 export function useOAuthResourceServer(options: OAuthOptions): GatewayPlugin {
   const signingKeys = createRemoteJWKSet(new URL(options.jwksUrl));
   const mcpUrl = new URL(options.mcpUrl);

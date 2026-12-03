@@ -1,13 +1,3 @@
-// End-to-end smoke test against the running stack (`docker compose up`).
-//
-// It does what an MCP client does: find the authorization server through the
-// gateway's metadata, register a client, log a user in with the OAuth
-// authorization code flow + PKCE (sign-up and consent included), and call MCP
-// tools with the access token. It does this for two users and checks that they
-// cannot see each other's orders.
-//
-// Run: bun run smoke   (GATEWAY_URL and WEB_URL override the default URLs)
-
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -17,7 +7,6 @@ const mcpUrl = `${gatewayUrl}/mcp`;
 const redirectUri = "http://localhost:9999/callback";
 const password = "correct-horse-battery";
 
-// The test reads many JSON responses; typing each one would hide the flow.
 // biome-ignore lint/suspicious/noExplicitAny: loose JSON on purpose in a test script
 type Json = Record<string, any>;
 
@@ -45,7 +34,6 @@ function base64Url(bytes: Buffer) {
   return bytes.toString("base64url");
 }
 
-/** Stores cookies from responses and sends them back, like a browser. */
 class CookieJar {
   private cookies = new Map<string, string>();
 
@@ -61,10 +49,6 @@ class CookieJar {
     return [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
   }
 }
-
-// ---------------------------------------------------------------------------
-// Step 1: discovery, the way the MCP authorization spec describes it.
-// ---------------------------------------------------------------------------
 
 async function discover() {
   console.log("\nDiscovery");
@@ -120,10 +104,6 @@ async function discover() {
   return authServer;
 }
 
-// ---------------------------------------------------------------------------
-// Step 2: register a client (Dynamic Client Registration).
-// ---------------------------------------------------------------------------
-
 async function registerClient(authServer: Json) {
   console.log("\nClient registration");
   const response = await fetch(authServer.registration_endpoint, {
@@ -141,10 +121,6 @@ async function registerClient(authServer: Json) {
   check(response.ok && client.client_id, `registered client ${client.client_id}`);
   return client.client_id as string;
 }
-
-// ---------------------------------------------------------------------------
-// Step 3: log a user in with authorization code + PKCE, like a browser would.
-// ---------------------------------------------------------------------------
 
 async function postJson(url: string, body: Json, cookies: CookieJar) {
   const response = await fetch(url, {
@@ -179,8 +155,6 @@ async function logIn(authServer: Json, clientId: string, name: string, email: st
     resource: mcpUrl,
   }).toString();
 
-  // Walk through the pages like a browser would, until we land back at the client.
-  // Each step is either a redirect to follow, or a page we answer (sign-up, consent).
   let target = authorizeUrl;
   for (let step = 0; step < 10 && !target.href.startsWith(redirectUri); step++) {
     // The signed authorization request travels in the query string of these pages.
@@ -252,10 +226,6 @@ async function logIn(authServer: Json, clientId: string, name: string, email: st
   return { accessToken: tokens.access_token as string, userId: claims.sub as string };
 }
 
-// ---------------------------------------------------------------------------
-// Step 4: use the MCP server with the access token.
-// ---------------------------------------------------------------------------
-
 let nextRequestId = 1;
 
 async function mcp(accessToken: string, method: string, params?: Json, extraHeaders: Record<string, string> = {}) {
@@ -284,7 +254,6 @@ async function callTool(accessToken: string, name: string, args: Json, extraHead
   return result.structuredContent;
 }
 
-/** Calls a tool that should fail, and returns the error text. */
 async function callToolExpectingError(accessToken: string, name: string, args: Json) {
   const response = await fetch(mcpUrl, {
     method: "POST",
@@ -306,8 +275,6 @@ async function callToolExpectingError(accessToken: string, name: string, args: J
   }
   return null;
 }
-
-// ---------------------------------------------------------------------------
 
 async function main() {
   const authServer = await discover();
@@ -424,8 +391,6 @@ async function main() {
     ],
     "place_order returns the items with names and prices from the products subgraph",
   );
-  // Orders have no total field; we add it up from the returned prices
-  // and compare it with the total from the list_products prices.
   const totalCents = placeOrder.items.reduce(
     (sum: number, item: Json) => sum + Math.round(item.product.price * 100) * item.quantity,
     0,
@@ -471,7 +436,6 @@ async function main() {
   const bobOrders = (await callTool(bob.accessToken, "list_my_orders", {})).myOrders;
   checkEqual(bobOrders, [], "Bob does not see Alice's orders");
 
-  // A client cannot pick another user by sending the header the gateway uses internally.
   const spoofedOrders = (await callTool(bob.accessToken, "list_my_orders", {}, { "x-user-id": alice.userId })).myOrders;
   checkEqual(spoofedOrders, [], "a client-supplied x-user-id header is ignored");
 

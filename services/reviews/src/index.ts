@@ -27,8 +27,6 @@ function toReview(row: ReviewRow) {
   };
 }
 
-// This service only stores product ids. It asks the products subgraph which ids
-// exist, so nothing here can point to a product that does not exist.
 const productsUrl = process.env.PRODUCTS_URL ?? "http://localhost:4001/graphql";
 
 async function findUnknownProductIds(productIds: string[]) {
@@ -100,6 +98,5 @@ const yoga = createYoga<Context>({
 });
 
 const port = Number(process.env.PORT ?? 4002);
-// Yoga is a fetch handler, so Bun can serve it directly.
 Bun.serve({ port, fetch: (request) => yoga.fetch(request) });
 console.log(`reviews subgraph running at http://localhost:${port}/graphql`);

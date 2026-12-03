@@ -1,9 +1,7 @@
-# Build from the repository root: docker build -f web/Dockerfile .
 FROM oven/bun:1.4.5-slim
 WORKDIR /app
 
-# bun install needs every workspace package.json to match bun.lock;
-# --filter then installs only what the web app needs.
+# bun install needs every workspace package.json to match bun.lock.
 COPY package.json bun.lock ./
 COPY services/products/package.json services/products/
 COPY services/reviews/package.json services/reviews/

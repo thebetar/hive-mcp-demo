@@ -14,7 +14,6 @@ const commentsByRating: Record<number, string[]> = {
 };
 
 export function seedReviews(db: Database) {
-  // A fixed seed makes faker return the same reviews on every run and in every container.
   faker.seed(2026);
 
   const insert = db.prepare(
@@ -30,7 +29,6 @@ export function seedReviews(db: Database) {
       count: faker.number.int({ min: 1, max: 4 }),
     });
     for (const date of dates) {
-      // Most reviews in real shops are positive, so 4 and 5 are the most likely ratings.
       const rating = faker.helpers.weightedArrayElement([
         { weight: 1, value: 1 },
         { weight: 1, value: 2 },

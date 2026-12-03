@@ -23,8 +23,6 @@ function toOrder(row: OrderRow) {
   };
 }
 
-// This service only stores product ids. It asks the products subgraph which ids
-// exist, so nothing here can point to a product that does not exist.
 const productsUrl = process.env.PRODUCTS_URL ?? "http://localhost:4001/graphql";
 
 async function findUnknownProductIds(productIds: string[]) {
@@ -76,7 +74,6 @@ const resolvers = {
 
       const insertOrder = db.prepare("INSERT INTO orders (user_id, created_at) VALUES (?, ?)");
       const insertItem = db.prepare("INSERT INTO order_items (order_id, product_id, quantity) VALUES (?, ?, ?)");
-      // One transaction, so we never store an order with only some of its items.
       const placeOrder = db.transaction(() => {
         const result = insertOrder.run(userId, new Date().toISOString());
         for (const item of args.items) {
@@ -99,6 +96,5 @@ const yoga = createYoga<Context>({
 });
 
 const port = Number(process.env.PORT ?? 4003);
-// Yoga is a fetch handler, so Bun can serve it directly.
 Bun.serve({ port, fetch: (request) => yoga.fetch(request) });
 console.log(`orders subgraph running at http://localhost:${port}/graphql`);

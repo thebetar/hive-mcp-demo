@@ -1,5 +1,3 @@
-# Each operation with @mcpTool becomes an MCP tool. The plugin builds the input
-# schema from the variables and the output schema from the selection set.
 # No operation takes a user id: the gateway gets it from the OAuth token.
 
 query ListProducts
