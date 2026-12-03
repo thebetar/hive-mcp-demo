@@ -11,7 +11,7 @@ const authJwksUrl = process.env.AUTH_JWKS_URL ?? "http://web:4321/api/auth/jwks"
 
 const shopGuide = `# Shop guide
 
-This is a tiny web shop (coffee, gear, tea) that you use through MCP tools.
+This is a tiny web shop with a small catalog of demo products that you use through MCP tools.
 
 - \`list_products\`: see the catalog. Always use the product ids from here.
 - \`get_product\`: one product with its reviews.

@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { seedReviews } from "./seed.ts";
 
 const databasePath = process.env.DATABASE_PATH ?? "./data/reviews.db";
 mkdirSync(dirname(databasePath), { recursive: true });
@@ -17,3 +18,8 @@ db.exec(`
     created_at TEXT NOT NULL
   )
 `);
+
+const { count } = db.prepare("SELECT COUNT(*) AS count FROM reviews").get() as { count: number };
+if (count === 0) {
+  seedReviews(db);
+}

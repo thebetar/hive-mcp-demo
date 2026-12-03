@@ -33,7 +33,8 @@ function findProduct(id: string) {
 const resolvers = {
   Query: {
     products: () => {
-      const rows = db.prepare("SELECT * FROM products ORDER BY id").all() as ProductRow[];
+      // Insertion order (rowid), because sorting the text ids would put p10 before p2.
+      const rows = db.prepare("SELECT * FROM products ORDER BY rowid").all() as ProductRow[];
       return rows.map(toProduct);
     },
     product: (_parent: unknown, args: { id: string }) => findProduct(args.id),

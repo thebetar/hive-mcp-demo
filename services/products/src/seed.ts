@@ -1,58 +1,28 @@
 import type { Database } from "bun:sqlite";
+import { faker } from "@faker-js/faker";
 
-const products = [
-  {
-    id: "p1",
-    name: "Espresso beans",
-    description: "1 kg of dark roasted espresso beans.",
-    priceCents: 2495,
-    category: "coffee",
-  },
-  {
-    id: "p2",
-    name: "Filter coffee",
-    description: "500 g of light roasted beans for filter coffee.",
-    priceCents: 1295,
-    category: "coffee",
-  },
-  {
-    id: "p3",
-    name: "Moka pot",
-    description: "Classic aluminium stovetop coffee maker for 6 cups.",
-    priceCents: 3450,
-    category: "gear",
-  },
-  {
-    id: "p4",
-    name: "Hand grinder",
-    description: "Ceramic burr grinder with adjustable grind size.",
-    priceCents: 5900,
-    category: "gear",
-  },
-  {
-    id: "p5",
-    name: "Pour-over dripper",
-    description: "Porcelain dripper, fits size 02 filters.",
-    priceCents: 2200,
-    category: "gear",
-  },
-  {
-    id: "p6",
-    name: "Paper filters",
-    description: "Pack of 100 size 02 paper filters.",
-    priceCents: 650,
-    category: "supplies",
-  },
-  { id: "p7", name: "Coffee mug", description: "Stoneware mug, 300 ml.", priceCents: 1500, category: "supplies" },
-  { id: "p8", name: "Green tea", description: "100 g of Japanese sencha.", priceCents: 990, category: "tea" },
-];
+// The reviews service seeds reviews for p1..p12, so keep these two in sync.
+const productCount = 12;
 
 export function seedProducts(db: Database) {
+  // A fixed seed makes faker return the same products on every run and in every container.
+  faker.seed(2026);
+  // Unique names, so people and agents can tell the products apart by name.
+  const names = faker.helpers.uniqueArray(faker.commerce.productName, productCount);
+
   const insert = db.prepare(
     "INSERT INTO products (id, name, description, price_cents, category) VALUES (?, ?, ?, ?, ?)",
   );
-  for (const product of products) {
-    insert.run(product.id, product.name, product.description, product.priceCents, product.category);
+  for (let number = 1; number <= productCount; number++) {
+    // faker returns the price as a string like "74.59"; we store whole cents.
+    const priceCents = Math.round(Number(faker.commerce.price({ min: 5, max: 150 })) * 100);
+    insert.run(
+      `p${number}`,
+      names[number - 1],
+      faker.commerce.productDescription(),
+      priceCents,
+      faker.commerce.department(),
+    );
   }
-  console.log(`Seeded ${products.length} products`);
+  console.log(`Seeded ${productCount} products`);
 }

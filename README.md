@@ -53,7 +53,7 @@ Then open <http://localhost:4321> for the "how to connect" page. The MCP server 
 1. `docker compose up --build`, open <http://localhost:4321>.
 2. Add the server to Claude Code: `claude mcp add --transport http shop http://localhost:4000/mcp`.
 3. In Claude Code run `/mcp`, pick `shop`, authenticate. Your browser opens the sign-in page: click **Sign up**, create `alice@example.com`, then **Allow** on the consent page.
-4. Ask: "What coffee gear do you sell?", "Write a 5 star review for the hand grinder", "Order two bags of espresso beans and a moka pot", "Show my orders".
+4. Ask: "What do you sell?", "Which product has the best reviews?", "Order two of the cheapest product", "Write a 5 star review for it", "Show my orders".
 5. In `/mcp` choose **Clear authentication**, authenticate again and sign up as `bob@example.com`. Ask "Show my orders": Bob sees none of Alice's orders.
 
 ## How to connect each client
@@ -101,7 +101,7 @@ bun run lint          # Biome (format + lint); `bun run format` fixes
 - the protected resource metadata and the authorization server metadata (PKCE, DCR, CIMD),
 - client registration, sign-up, consent and the authorization code + PKCE flow, and that the token audience is the MCP URL,
 - `initialize` (name, instructions), `tools/list` (exactly the five tools, annotations, no user id input), `resources/list` and `resources/read` for `docs://shop-guide`,
-- every tool with real arguments and exact values: the 8 seeded products, the hand grinder via `get_product`, a review that shows up in `get_product`, an order whose items have names and prices from the products subgraph (and add up to 84.40 euro), and `list_my_orders` returning exactly that order,
+- every tool with real arguments and exact values: the 12 seeded products (`p1`..`p12`, each with a unique name, a description, a category and a price with at most 2 decimals), `get_product` returning the same values as `list_products` plus seeded reviews, a new review that shows up first in `get_product`, an order whose items have names and prices from the products subgraph (and add up to the total of the `list_products` prices), and `list_my_orders` returning exactly that order. The test reads names and prices from `list_products` instead of hardcoding the generated values,
 - bad input: missing arguments, unknown product ids, quantity 0 and rating 6 are rejected, and failed orders are not stored,
 - a second user sees none of the first user's orders (also not with a spoofed `x-user-id` header) and only their own.
 
@@ -113,11 +113,19 @@ Use `GATEWAY_URL` / `WEB_URL` to point `bun run smoke` at other ports.
 
 GraphQL Yoga + `@apollo/subgraph` (Federation v2), one SQLite file each (Bun's built-in `bun:sqlite`), served with `Bun.serve`. Each service is a schema file, a few resolvers and a small database setup. Bun runs the TypeScript directly, so there is no build step.
 
-| Service    | Owns                                                                       | Fields                                  |
-| ---------- | -------------------------------------------------------------------------- | --------------------------------------- |
-| `products` | `Product` (seeded with 8 products)                                         | `products`, `product(id)`               |
-| `reviews`  | `Review`, adds `Product.reviews` / `Product.averageRating`                 | `addReview(productId, rating, comment)` |
-| `orders`   | `Order`, `OrderItem` (`OrderItem.product` points to the products subgraph) | `myOrders`, `placeOrder(items)`         |
+| Service    | Owns                                                                                               | Fields                                  |
+| ---------- | -------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `products` | `Product` (seeded with 12 products)                                                                | `products`, `product(id)`               |
+| `reviews`  | `Review` (seeded with a few reviews per product), adds `Product.reviews` / `Product.averageRating` | `addReview(productId, rating, comment)` |
+| `orders`   | `Order`, `OrderItem` (`OrderItem.product` points to the products subgraph)                         | `myOrders`, `placeOrder(items)`         |
+
+**Seed data.** On the first start (when the table is empty), `products` and `reviews` fill their database with [`@faker-js/faker`](https://fakerjs.dev) (`src/seed.ts` in each service). Both call `faker.seed(2026)`, so every run and every fresh container gets exactly the same data:
+
+- `products`: 12 products with ids `p1`..`p12` and a unique name, description, price (5 to 150 euro) and category (department) from faker's commerce module.
+- `reviews`: 1 to 4 reviews per product (29 in total), mostly rated 4 or 5, dated in 2026 and written by made-up user ids (UUIDs) that do not exist in the web app. Faker has no review texts, so the comment is picked from a short list that matches the rating.
+- `orders`: empty. Orders belong to real users, and those only exist after they sign up through OAuth.
+
+The reviews seed only knows the product ids `p1`..`p12`, so change `productCount` in both seed files together.
 
 `myOrders`, `placeOrder` and `addReview` read the user id from the `x-user-id` header that the gateway sets. No field takes a user id as an argument. `placeOrder` and `addReview` also check the product ids with the products subgraph.
 
@@ -189,7 +197,7 @@ hive-mcp-demo/
 - **Login page says the link is invalid or expired**: the signed authorization request is valid for 10 minutes. Start the login again from the agent.
 - **Claude Code cannot complete the login**: it needs an interactive terminal (`/mcp` or `claude mcp login shop`). With `--no-browser` it prints the URL and asks you to paste the redirect URL.
 - **CIMD clients fail to register**: the web container must reach the internet to fetch the client's metadata document.
-- **Start over**: `docker compose down -v` removes all users, orders and reviews.
+- **Start over**: `docker compose down -v` removes all users, orders and reviews. The seeded products and reviews come back on the next start.
 
 ## Stretch: self-hosted Hive (not built)
 
