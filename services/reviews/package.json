@@ -1,0 +1,14 @@
+{
+  "name": "reviews",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@apollo/subgraph": "^2.17.0",
+    "graphql": "^16.15.0",
+    "graphql-yoga": "^6.1.1"
+  }
+}

@@ -1,0 +1,104 @@
+name: hive-mcp-demo
+
+# Only the gateway and the web app are published to your machine.
+# The subgraphs are reachable only inside the Docker network, so only the
+# gateway (which verifies the OAuth token) can send them a user id.
+
+# Healthchecks let `docker compose up --wait` (used by `bun run e2e`) wait until
+# every service answers HTTP requests.
+x-healthcheck: &healthcheck
+  interval: 2s
+  timeout: 3s
+  retries: 30
+
+services:
+  products:
+    build: { context: ., dockerfile: services/products/Dockerfile }
+    volumes: [products-data:/data]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4001/graphql?query={__typename}').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+
+  reviews:
+    build: { context: ., dockerfile: services/reviews/Dockerfile }
+    volumes: [reviews-data:/data]
+    environment:
+      PRODUCTS_URL: http://products:4001/graphql
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4002/graphql?query={__typename}').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+
+  orders:
+    build: { context: ., dockerfile: services/orders/Dockerfile }
+    volumes: [orders-data:/data]
+    environment:
+      PRODUCTS_URL: http://products:4001/graphql
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4003/graphql?query={__typename}').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+
+  gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    ports: ["${GATEWAY_PORT:-4000}:4000"]
+    environment:
+      MCP_URL: ${MCP_URL:-http://localhost:4000/mcp}
+      # The issuer is the URL the browser uses; the signing keys are fetched over the Docker network.
+      AUTH_ISSUER: ${WEB_URL:-http://localhost:4321}/api/auth
+      AUTH_JWKS_URL: http://web:4321/api/auth/jwks
+    depends_on:
+      products: { condition: service_healthy }
+      reviews: { condition: service_healthy }
+      orders: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4000/.well-known/oauth-protected-resource').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+
+  web:
+    build: { context: ., dockerfile: web/Dockerfile }
+    ports: ["${WEB_PORT:-4321}:4321"]
+    environment:
+      BETTER_AUTH_URL: ${WEB_URL:-http://localhost:4321}
+      # DEV ONLY default. Set BETTER_AUTH_SECRET in .env for anything that is not a local demo.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-insecure-secret-change-me-please}
+      MCP_URL: ${MCP_URL:-http://localhost:4000/mcp}
+    volumes: [web-data:/data]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4321/api/auth/jwks').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+
+volumes:
+  products-data:
+  reviews-data:
+  orders-data:
+  web-data:

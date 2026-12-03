@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.astro
+**/data
+**/*.db
+gateway/supergraph.graphql
+tmp
+.git
+.env

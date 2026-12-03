@@ -1,0 +1,108 @@
+---
+import { mcpUrl } from "../auth.ts";
+import Layout from "../layouts/Layout.astro";
+
+const cursorConfig = JSON.stringify({ mcpServers: { shop: { url: mcpUrl } } }, null, 2);
+const vscodeConfig = JSON.stringify({ servers: { shop: { type: "http", url: mcpUrl } } }, null, 2);
+---
+
+<Layout title="How to connect">
+  <h1>Shop MCP demo</h1>
+  <p>
+    This is a tiny web shop that you only use through an AI agent. There is no shop website: the shop is an
+    <a href="https://modelcontextprotocol.io">MCP</a> server. Three GraphQL services (products, reviews, orders) sit behind
+    Hive Gateway, and its MCP plugin turns GraphQL operations into tools for your agent.
+  </p>
+  <p>
+    When you add the server, your agent opens this site so you can sign in and allow access (OAuth). After that the
+    agent acts as you: it can browse products, write reviews and place orders, and it only ever sees your own orders.
+  </p>
+
+  <h2>MCP server URL</h2>
+  <p>
+    <code id="mcp-url">{mcpUrl}</code>
+    <button id="copy" type="button">Copy</button>
+  </p>
+
+  <h2>Add it to your agent</h2>
+
+  <div class="card">
+    <h3>Claude Code</h3>
+    <pre><code>claude mcp add --transport http shop {mcpUrl}</code></pre>
+    <p>
+      Then start <code>claude</code>, run <code>/mcp</code>, pick <code>shop</code> and choose to authenticate. Or log in
+      from your shell with <code>claude mcp login shop</code>. Your browser opens this site to sign in.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Gemini CLI</h3>
+    <pre><code>gemini mcp add --transport http shop {mcpUrl}</code></pre>
+    <p>Then start <code>gemini</code> and run <code>/mcp auth shop</code> to log in.</p>
+  </div>
+
+  <div class="card">
+    <h3>Cursor <span class="muted">(best effort, not tested)</span></h3>
+    <p>Add this to <code>.cursor/mcp.json</code> (project) or <code>~/.cursor/mcp.json</code> (global):</p>
+    <pre><code>{cursorConfig}</code></pre>
+    <p>Then open the MCP settings in Cursor and log in to <code>shop</code> when it asks.</p>
+  </div>
+
+  <div class="card">
+    <h3>VS Code (GitHub Copilot) <span class="muted">(best effort, not tested)</span></h3>
+    <p>Add this to <code>.vscode/mcp.json</code>, or run <strong>MCP: Add Server</strong> and choose HTTP:</p>
+    <pre><code>{vscodeConfig}</code></pre>
+    <p>Start the server from the file or from <strong>MCP: List Servers</strong> and allow the sign-in when VS Code asks.</p>
+  </div>
+
+  <div class="card">
+    <h3>MCP Inspector</h3>
+    <pre><code>npx @modelcontextprotocol/inspector</code></pre>
+    <p>
+      Open the URL it prints, add a server with transport <strong>Streamable HTTP</strong> and the URL above, and
+      click <strong>Connect</strong>. The OAuth login starts on its own. Command line instead:
+    </p>
+    <pre><code>npx @modelcontextprotocol/inspector --cli {mcpUrl} --method tools/list</code></pre>
+  </div>
+
+  <div class="card">
+    <h3>Claude (web, desktop) and ChatGPT <span class="muted">(best effort, not tested)</span></h3>
+    <p>
+      These connect from their own servers, so they cannot reach <code>localhost</code>. You need a public HTTPS URL
+      for both the gateway and this site, for example with Cloudflare Tunnel or ngrok. See the README.
+    </p>
+    <ul>
+      <li>
+        Claude: <strong>Settings → Connectors → Add custom connector</strong>
+        (<a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>), paste the MCP URL, then
+        <strong>Connect</strong>.
+      </li>
+      <li>
+        ChatGPT: <strong>Plugins → Add custom MCP server</strong> (older accounts: Settings → Apps, with developer
+        mode), paste the MCP URL and choose OAuth.
+      </li>
+    </ul>
+  </div>
+
+  <h2>Try it</h2>
+  <p>Ask your agent things like:</p>
+  <ul>
+    <li>"What coffee gear does the shop sell?"</li>
+    <li>"Order two bags of espresso beans and a moka pot."</li>
+    <li>"Show my orders."</li>
+    <li>"Write a 5 star review for the hand grinder."</li>
+  </ul>
+</Layout>
+
+<script>
+  const copyButton = document.querySelector<HTMLButtonElement>("#copy")!;
+  const mcpUrl = document.querySelector("#mcp-url")!.textContent ?? "";
+
+  copyButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(mcpUrl);
+    copyButton.textContent = "Copied";
+    setTimeout(() => {
+      copyButton.textContent = "Copy";
+    }, 1500);
+  });
+</script>

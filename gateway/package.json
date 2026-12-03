@@ -1,0 +1,20 @@
+{
+  "name": "gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compose": "bun --bun mesh-compose -o supergraph.graphql",
+    "start": "bun --bun hive-gateway supergraph supergraph.graphql",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@graphql-hive/gateway": "^3.0.1",
+    "@graphql-hive/plugin-mcp": "^1.0.0",
+    "graphql": "^16.15.0",
+    "graphql-yoga": "^6.1.1",
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "@graphql-mesh/compose-cli": "^1.8.4"
+  }
+}

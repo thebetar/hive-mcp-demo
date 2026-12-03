@@ -1,0 +1,97 @@
+# Each operation with @mcpTool becomes an MCP tool. The plugin builds the input
+# schema from the variables and the output schema from the selection set.
+# No operation takes a user id: the gateway gets it from the OAuth token.
+
+query ListProducts
+@mcpTool(
+  name: "list_products"
+  title: "List products"
+  description: "List all products in the shop catalog with their id, price and category."
+) {
+  products {
+    id
+    name
+    description
+    price
+    category
+  }
+}
+
+query GetProduct($id: ID!)
+@mcpTool(
+  name: "get_product"
+  title: "Get product"
+  description: "Get one product by id, including its average rating and reviews."
+) {
+  product(id: $id) {
+    id
+    name
+    description
+    price
+    category
+    averageRating
+    reviews {
+      rating
+      comment
+      createdAt
+    }
+  }
+}
+
+mutation AddReview($productId: ID!, $rating: Int!, $comment: String!)
+@mcpTool(
+  name: "add_review"
+  title: "Add review"
+  description: "Write a review for a product as the signed-in user. Rating is 1 to 5."
+) {
+  addReview(productId: $productId, rating: $rating, comment: $comment) {
+    id
+    rating
+    comment
+    createdAt
+    product {
+      id
+      name
+    }
+  }
+}
+
+mutation PlaceOrder($items: [OrderItemInput!]!)
+@mcpTool(
+  name: "place_order"
+  title: "Place order"
+  description: "Place an order for the signed-in user. Use product ids from list_products."
+) {
+  placeOrder(items: $items) {
+    id
+    createdAt
+    items {
+      quantity
+      product {
+        id
+        name
+        price
+      }
+    }
+  }
+}
+
+query ListMyOrders
+@mcpTool(
+  name: "list_my_orders"
+  title: "List my orders"
+  description: "List the orders of the signed-in user, newest first, with their products."
+) {
+  myOrders {
+    id
+    createdAt
+    items {
+      quantity
+      product {
+        id
+        name
+        price
+      }
+    }
+  }
+}

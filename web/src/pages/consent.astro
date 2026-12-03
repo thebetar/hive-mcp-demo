@@ -1,0 +1,82 @@
+---
+import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
+import { auth } from "../auth.ts";
+import Layout from "../layouts/Layout.astro";
+
+// Better Auth sends the browser here with a signed copy of the agent's
+// authorization request. Check the signature before we show anything from it.
+const params = Astro.url.searchParams;
+const signedNames = new Set(["sig", "ba_param", ...params.getAll("ba_param")]);
+const signedQuery = new URLSearchParams([...params].filter(([key]) => signedNames.has(key)));
+const { secret } = await auth.$context;
+const isValid = await verifyOAuthQueryParams(signedQuery.toString(), secret);
+if (!isValid) {
+  return new Response("This consent link is invalid or expired. Start the login again from your AI agent.", {
+    status: 400,
+  });
+}
+
+const session = await auth.api.getSession({ headers: Astro.request.headers });
+if (!session) {
+  return new Response("You are not signed in. Start the login again from your AI agent.", { status: 401 });
+}
+
+const clientId = signedQuery.get("client_id") ?? "";
+const client = await auth.api.getOAuthClientPublic({
+  query: { client_id: clientId },
+  headers: Astro.request.headers,
+});
+
+// Client names are chosen by whoever registered the client, so we show them as a
+// claim and also show where the answer is sent (the redirect URI).
+const clientName = client.client_name ?? "An unnamed client";
+const clientIdHost = clientId.startsWith("https://") ? new URL(clientId).host : null;
+const redirectUri = signedQuery.get("redirect_uri") ?? "";
+const scopes = (signedQuery.get("scope") ?? "").split(" ").filter(Boolean);
+---
+
+<Layout title="Allow access">
+  <h1>Allow access to your shop account?</h1>
+  <div class="card">
+    <p>
+      <strong>{clientName}</strong> (name given by the app itself) wants to use the shop as{" "}
+      <strong>{session.user.email}</strong>.
+    </p>
+    {clientIdHost && <p class="muted">The app is identified by <code>{clientIdHost}</code>.</p>}
+    <p class="muted">After you answer, your browser goes back to <code>{redirectUri}</code>.</p>
+    <p>It will be able to:</p>
+    <ul>
+      <li>see the products and reviews</li>
+      <li>place orders and write reviews as you</li>
+      <li>see your orders</li>
+    </ul>
+    {scopes.length > 0 && <p class="muted">Requested scopes: {scopes.join(", ")}</p>}
+  </div>
+  <div class="actions">
+    <button class="primary" id="allow">Allow</button>
+    <button id="deny">Deny</button>
+  </div>
+  <p class="error" id="error" hidden></p>
+</Layout>
+
+<script>
+  import { authClient } from "../lib/auth-client.ts";
+
+  const errorText = document.querySelector<HTMLParagraphElement>("#error")!;
+
+  // Better Auth answers with { redirect: true, url } and the auth client sends the
+  // browser there: back to the agent with a code (allow) or an error (deny).
+  async function answer(accept: boolean) {
+    const { error } = await authClient.$fetch("/oauth2/consent", {
+      method: "POST",
+      body: { accept },
+    });
+    if (error) {
+      errorText.textContent = error.message ?? "Something went wrong.";
+      errorText.hidden = false;
+    }
+  }
+
+  document.querySelector("#allow")!.addEventListener("click", () => answer(true));
+  document.querySelector("#deny")!.addEventListener("click", () => answer(false));
+</script>

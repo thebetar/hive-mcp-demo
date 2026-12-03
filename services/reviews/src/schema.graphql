@@ -1,0 +1,26 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@key"])
+
+"A review that a user wrote about a product."
+type Review {
+  id: ID!
+  "Rating from 1 (bad) to 5 (great)."
+  rating: Int!
+  comment: String!
+  "ISO 8601 timestamp."
+  createdAt: String!
+  product: Product!
+}
+
+"Products are owned by the products subgraph. This subgraph adds the reviews."
+type Product @key(fields: "id") {
+  id: ID!
+  "Reviews of this product, newest first."
+  reviews: [Review!]!
+  "Average rating from 1 to 5, or null when nobody reviewed it yet."
+  averageRating: Float
+}
+
+type Mutation {
+  "Add a review as the signed-in user."
+  addReview(productId: ID!, rating: Int!, comment: String!): Review!
+}

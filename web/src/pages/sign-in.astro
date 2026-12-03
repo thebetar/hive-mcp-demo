@@ -1,0 +1,45 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+// Keep the signed OAuth request in the link, so signing up continues the same login.
+const signUpUrl = `/sign-up${Astro.url.search}`;
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <p class="muted">An AI agent wants to use the shop as you. Sign in to continue.</p>
+  <form id="sign-in-form">
+    <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p class="error" id="error" hidden></p>
+  </form>
+  <p>No account yet? <a href={signUpUrl}>Sign up</a></p>
+</Layout>
+
+<script>
+  import { authClient } from "../lib/auth-client.ts";
+
+  const form = document.querySelector<HTMLFormElement>("#sign-in-form")!;
+  const errorText = document.querySelector<HTMLParagraphElement>("#error")!;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const { data, error } = await authClient.signIn.email({
+      email: String(formData.get("email")),
+      password: String(formData.get("password")),
+    });
+
+    if (error) {
+      errorText.textContent = error.message ?? "Sign in failed.";
+      errorText.hidden = false;
+      return;
+    }
+    // During an agent login Better Auth answers with a redirect to the next step
+    // and the auth client follows it. Otherwise there is nothing to do here.
+    if (!(data && "redirect" in data && data.redirect)) {
+      window.location.href = "/";
+    }
+  });
+</script>

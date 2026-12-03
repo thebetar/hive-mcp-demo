@@ -1,0 +1,44 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const signInUrl = `/sign-in${Astro.url.search}`;
+---
+
+<Layout title="Sign up">
+  <h1>Create an account</h1>
+  <p class="muted">Demo only: there is no email check, any email address works.</p>
+  <form id="sign-up-form">
+    <label>Name <input name="name" autocomplete="name" required /></label>
+    <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+    <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+    <button class="primary" type="submit">Sign up</button>
+    <p class="error" id="error" hidden></p>
+  </form>
+  <p>Already have an account? <a href={signInUrl}>Sign in</a></p>
+</Layout>
+
+<script>
+  import { authClient } from "../lib/auth-client.ts";
+
+  const form = document.querySelector<HTMLFormElement>("#sign-up-form")!;
+  const errorText = document.querySelector<HTMLParagraphElement>("#error")!;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const { data, error } = await authClient.signUp.email({
+      name: String(formData.get("name")),
+      email: String(formData.get("email")),
+      password: String(formData.get("password")),
+    });
+
+    if (error) {
+      errorText.textContent = error.message ?? "Sign up failed.";
+      errorText.hidden = false;
+      return;
+    }
+    if (!(data && "redirect" in data && data.redirect)) {
+      window.location.href = "/";
+    }
+  });
+</script>
